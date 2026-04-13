@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cleaner - Мощный очиститель системы для Windows</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Dark theme (default) */
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #0d0b1a;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --border: rgba(255, 255, 255, 0.08);
+            --accent-purple: #7c3aed;
+            --accent-violet: #8b5cf6;
+            --accent-pink: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+        }
+
+        .light-theme {
+            /* Light theme */
+            --bg-primary: #f8f7ff;
+            --bg-secondary: #f0eeff;
+            --bg-card: rgba(124, 58, 237, 0.05);
+            --text-primary: #1a1a2e;
+            --text-secondary: #4a4a6a;
+            --border: rgba(124, 58, 237, 0.15);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Glass morphism */
+        .glass {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: background 0.3s, border 0.3s;
+        }
+
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Theme toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1001;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        .theme-icon {
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .light-theme nav.scrolled {
+            background: rgba(248, 247, 255, 0.8);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-purple);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--accent-purple);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent-purple);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-download-btn {
+            padding: 0.5rem 1.5rem;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-download-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-bg-orbs {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            animation: float1 10s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        .orb:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: var(--accent-purple);
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .orb:nth-child(2) {
+            width: 400px;
+            height: 400px;
+            background: var(--accent-violet);
+            top: 60%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .orb:nth-child(3) {
+            width: 250px;
+            height: 250px;
+            background: var(--accent-pink);
+            bottom: 20%;
+            left: 20%;
+            animation-delay: 4s;
+        }
+
+        .orb:nth-child(4) {
+            width: 350px;
+            height: 350px;
+            background: #3b82f6;
+            top: 40%;
+            right: 20%;
+            animation-delay: 6s;
+        }
+
+        @keyframes float1 {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(40px,-30px) scale(1.05); }
+            66% { transform: translate(-20px,20px) scale(0.95); }
+        }
+
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: drift 6s linear infinite;
+            will-change: transform;
+        }
+
+        @keyframes drift {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(20px); opacity: 0; }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+            padding: 0 2rem;
+        }
+
+        .hero-badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 0.5rem 1.5rem;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .hero-title {
+            font-size: 4.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeInUp 1s ease forwards;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            line-height: 1.7;
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeInUp 1s ease 0.2s forwards;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeInUp 1s ease 0.4s forwards;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 2px solid var(--accent-purple);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(124, 58, 237, 0.1);
+            transform: scale(1.05);
+        }
+
+        .badges {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .app-mockup {
+            margin-top: 3rem;
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            transform-style: preserve-3d;
+            perspective: 1200px;
+            transition: transform 0.1s ease;
+            will-change: transform;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-20px); }
+            60% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Stats Section */
+        .stats {
+            padding: 5rem 2rem;
+            background: var(--bg-secondary);
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            transition: background 0.3s, border 0.3s;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 5rem 2rem;
+            background: var(--bg-primary);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(124, 58, 237, 0.3);
+            border-color: var(--accent-purple);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: scale(1.2) rotate(10deg);
+            filter: drop-shadow(0 0 10px var(--accent-purple));
+        }
+
+        .feature-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .feature-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* How It Works */
+        .how-it-works {
+            padding: 5rem 2rem;
+            background: var(--bg-secondary);
+        }
+
+        .steps-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .steps-line {
+            position: absolute;
+            top: 60px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--border);
+        }
+
+        .steps-line::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-pink));
+            transition: width 2s ease;
+        }
+
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step {
+            text-align: center;
+            width: 30%;
+            opacity: 0;
+            transform: translateY(40px);
+        }
+
+        .step.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .step-icon {
+            width: 120px;
+            height: 120px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 2px solid var(--accent-purple);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 1rem;
+        }
+
+        .step-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-desc {
+            color: var(--text-secondary);
+        }
+
+        /* Demo Section */
+        .demo {
+            padding: 5rem 2rem;
+            background: var(--bg-primary);
+        }
+
+        .demo-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .demo-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .demo-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .demo-btn:hover {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent-purple);
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: var(--bg-card);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-pink));
+            width: 0%;
+            transition: width 3s ease;
+        }
+
+        .scan-info {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .results-list {
+            margin: 1rem 0;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--bg-card);
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .remove-btn {
+            padding: 0.25rem 0.75rem;
+            background: var(--error);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .total-result {
+            text-align: center;
+            padding: 1rem;
+            background: var(--bg-card);
+            border-radius: 10px;
+            margin: 1rem 0;
+            font-size: 1.2rem;
+        }
+
+        .clean-all-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--success);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .clean-all-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-pink);
+            border-radius: 50%;
+            animation: fall 3s linear;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Search Section */
+        .search-section {
+            padding: 3rem 2rem;
+            background: var(--bg-secondary);
+        }
+
+        .search-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            border: none;
+            border-radius: 50px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .voice-btn {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn.listening {
+            color: var(--error);
+            animation: pulse 1s infinite;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            margin-top: 0.5rem;
+            display: none;
+            z-index: 100;
+        }
+
+        .search-results.show {
+            display: block;
+        }
+
+        .search-result {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .search-result:last-child {
+            border-bottom: none;
+        }
+
+        .search-result:hover {
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        .result-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .result-section {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .search-history {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .popular-tags {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .tag {
+            padding: 0.25rem 0.75rem;
+            background: var(--bg-card);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tag:hover {
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        /* Reviews Section */
+        .reviews {
+            padding: 5rem 2rem;
+            background: var(--bg-primary);
+        }
+
+        .reviews-carousel {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            height: 300px;
+        }
+
+        .review-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 1rem;
+            text-align: center;
+        }
+
+        .review-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .review-stars {
+            color: var(--warning);
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .review-text {
+            margin-bottom: 1rem;
+        }
+
+        .review-time {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .review-form {
+            max-width: 600px;
+            margin: 2rem auto 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .stars-container {
+            display: flex;
+            gap: 0.25rem;
+            justify-content: center;
+        }
+
+        .star {
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .star.active {
+            color: var(--warning);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--accent-purple);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            background: var(--accent-pink);
+        }
+
+        /* Chat Section */
+        .chat {
+            padding: 5rem 2rem;
+            background: var(--bg-secondary);
+        }
+
+        .chat-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-primary);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .chat-header {
+            padding: 1rem;
+            background: var(--bg-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .online-status {
+            color: var(--success);
+            font-size: 0.9rem;
+        }
+
+        .chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 10px;
+            background: var(--bg-card);
+        }
+
+        .message.own {
+            background: rgba(124, 58, 237, 0.2);
+            margin-left: 20%;
+            text-align: right;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .message-content {
+            line-height: 1.5;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 1rem;
+            background: var(--bg-secondary);
+        }
+
+        .chat-name-input {
+            flex: 1;
+            margin-right: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+        }
+
+        .chat-message-input {
+            flex: 2;
+            margin-right: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+        }
+
+        .send-btn {
+            padding: 0.5rem 1rem;
+            background: var(--accent-purple);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* FAQ */
+        .faq {
+            padding: 5rem 2rem;
+            background: var(--bg-primary);
+        }
+
+        .faq-item {
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .faq-question {
+            padding: 1.5rem;
+            background: var(--bg-card);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .faq-question:hover {
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        .faq-answer {
+            padding: 0 1.5rem;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+        }
+
+        .faq-item.open .faq-answer {
+            padding: 0 1.5rem 1.5rem;
+            max-height: 200px;
+        }
+
+        .faq-toggle {
+            transition: transform 0.3s ease;
+        }
+
+        .faq-item.open .faq-toggle {
+            transform: rotate(180deg);
+        }
+
+        /* Download CTA */
+        .download-cta {
+            padding: 5rem 2rem;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-violet));
+            position: relative;
+            overflow: hidden;
+        }
+
+        .download-cta::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="5" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="3" fill="rgba(255,255,255,0.1)"/><circle cx="40" cy="80" r="4" fill="rgba(255,255,255,0.1)"/></svg>');
+        }
+
+        .cta-content {
+            position: relative;
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .cta-title {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .cta-subtitle {
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 2rem;
+        }
+
+        .download-btn {
+            padding: 1.5rem 3rem;
+            background: white;
+            color: var(--accent-purple);
+            border: none;
+            border-radius: 50px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+
+        .download-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .file-info {
+            color: rgba(255, 255, 255, 0.8);
+            margin: 1rem 0;
+        }
+
+        .trust-badges {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .trust-badge {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        footer {
+            padding: 3rem 2rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--accent-purple);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+        }
+
+        .footer-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .footer-desc {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .footer-links h4 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .footer-links a {
+            display: block;
+            color: var(--text-secondary);
+            text-decoration: none;
+            margin-bottom: 0.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-purple);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 2rem;
+            margin-top: 2rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: block; }
+
+            .hero-title { font-size: 3rem; }
+            .hero-subtitle { font-size: 1rem; }
+
+            .hero-buttons { flex-direction: column; align-items: center; }
+
+            .section-title { font-size: 2rem; }
+
+            .steps { flex-direction: column; gap: 4rem; }
+            .steps-line { display: none; }
+
+            .demo-controls { flex-direction: column; }
+        }
+
+        @media (max-width: 480px) {
+            .hero-title { font-size: 2.5rem; }
+            .badges { flex-direction: column; gap: 0.5rem; }
+
+            .stats-grid { grid-template-columns: 1fr; }
+            .features-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Highlight effect */
+        .highlight {
+            border-color: var(--accent-purple) !important;
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.5) !important;
+        }
+
+        /* Reveal animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Firebase configuration comment */
+        /* ⚙️ ЗАМЕНИТЕ на ваш Firebase проект: https://console.firebase.google.com */
+        .firebase-note {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <div class="theme-toggle" id="theme-toggle">
+        <span class="theme-icon" id="theme-icon">🌙</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="logo">
+            <div class="logo-icon">C</div>
+            <span class="gradient-text">Cleaner</span>
+        </div>
+        <div class="nav-links">
+            <a href="#features" class="nav-link">Возможности</a>
+            <a href="#how-it-works" class="nav-link">Как работает</a>
+            <a href="#demo" class="nav-link">Демо</a>
+            <a href="#community-chat" class="nav-link">Чат</a>
+            <a href="#download" class="nav-link">Скачать</a>
+        </div>
+        <div class="nav-buttons">
+            <a href="#download" class="nav-download-btn">Скачать</a>
+        </div>
+        <button class="mobile-menu-btn">☰</button>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-bg-orbs">
+            <div class="orb"></div>
+            <div class="orb"></div>
+            <div class="orb"></div>
+            <div class="orb"></div>
+        </div>
+        <div class="particles" id="particles"></div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span>✨</span>
+                <span>Версия 2.0 — Теперь ещё быстрее</span>
+            </div>
+            <h1 class="hero-title">Ваш ПК заслуживает лучшего</h1>
+            <p class="hero-subtitle">Мощный очиститель системы для Windows. Освободите гигабайты, ускорьте запуск — за один клик.</p>
+            <div class="hero-buttons">
+                <a href="#download" class="btn btn-primary">⬇ Скачать бесплатно</a>
+                <a href="#demo" class="btn btn-secondary">▶ Смотреть демо</a>
+            </div>
+            <div class="badges">
+                <span>✓ Бесплатно</span>
+                <span>✓ Windows 10/11</span>
+                <span>✓ Без вирусов</span>
+            </div>
+        </div>
+        <div class="app-mockup" id="app-mockup">
+            <!-- App mockup will be created with CSS -->
+            <div style="padding: 20px; height: 100%;">
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <div style="width: 12px; height: 12px; background: #ff5f57; border-radius: 50%;"></div>
+                    <div style="width: 12px; height: 12px; background: #febc2e; border-radius: 50%;"></div>
+                    <div style="width: 12px; height: 12px; background: #28c840; border-radius: 50%;"></div>
+                </div>
+                <div style="display: flex; height: calc(100% - 30px);">
+                    <div style="width: 180px; background: rgba(124, 58, 237, 0.2); padding: 15px; border-radius: 8px;">
+                        <div style="margin-bottom: 10px; padding: 8px; background: rgba(124, 58, 237, 0.3); border-radius: 6px;">Всё</div>
+                        <div style="margin-bottom: 10px; padding: 8px;">Temp</div>
+                        <div style="margin-bottom: 10px; padding: 8px;">Логи</div>
+                        <div style="margin-bottom: 10px; padding: 8px;">Браузеры</div>
+                        <div style="margin-bottom: 10px; padding: 8px;">Dev-мусор</div>
+                        <button style="width: 100%; padding: 10px; background: var(--accent-purple); border: none; border-radius: 6px; color: white; margin-top: 20px;">Сканировать</button>
+                    </div>
+                    <div style="flex: 1; padding: 15px;">
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;">
+                            <div style="background: rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 8px;">
+                                <h4>Temp файлы</h4>
+                                <p>2.4 ГБ</p>
+                            </div>
+                            <div style="background: rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 8px;">
+                                <h4>Дубликаты</h4>
+                                <p>1.2 ГБ</p>
+                            </div>
+                        </div>
+                        <div style="background: rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 8px; margin-top: 20px;">
+                            <h4>Итого к освобождению</h4>
+                            <p style="font-size: 1.5em; color: var(--accent-pink); font-weight: bold;">3.6 ГБ</p>
+                        </div>
+                        <div style="margin-top: 20px; background: rgba(255, 255, 255, 0.1); padding: 10px; border-radius: 8px;">
+                            <div>Диск C: 75%</div>
+                            <div style="height: 8px; background: rgba(255, 255, 255, 0.2); border-radius: 4px; margin-top: 5px;">
+                                <div style="height: 100%; width: 75%; background: var(--accent-purple); border-radius: 4px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            ↓
+        </div>
+    </section>
+
+    <!-- Global Counter (Firebase) -->
+    <section class="stats" id="stats">
+        <h2 class="section-title reveal">Почему выбирают Cleaner</h2>
+        <div class="stats-grid">
+            <div class="stat-card reveal">
+                <div class="stat-number" id="users-counter">0+</div>
+                <div class="stat-label">Пользователей</div>
+            </div>
+            <div class="stat-card reveal">
+                <div class="stat-number" id="cleaned-counter">0</div>
+                <div class="stat-label">Очищено данных (ГБ)</div>
+            </div>
+            <div class="stat-card reveal">
+                <div class="stat-number" id="rating-counter">0.0</div>
+                <div class="stat-label">Средний рейтинг</div>
+            </div>
+            <div class="stat-card reveal">
+                <div class="stat-number" id="scans-counter">0</div>
+                <div class="stat-label">Сканирований выполнено</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="features" id="features">
+        <h2 class="section-title reveal">Всё что нужно для чистого ПК</h2>
+        <div class="features-grid">
+            <div class="feature-card reveal">
+                <div class="feature-icon">🗑</div>
+                <h3 class="feature-title">Temp файлы</h3>
+                <p class="feature-desc">Удаляет временные файлы Windows и системный кэш</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">🌐</div>
+                <h3 class="feature-title">Браузеры</h3>
+                <p class="feature-desc">Очищает кэш Chrome, Firefox, Edge, Opera</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">🔍</div>
+                <h3 class="feature-title">Дубликаты</h3>
+                <p class="feature-desc">Находит копии файлов по содержимому (MD5 хэш)</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">📦</div>
+                <h3 class="feature-title">Большие файлы</h3>
+                <p class="feature-desc">Список файлов тяжелее 100МБ по всему диску</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">👁</div>
+                <h3 class="feature-title">Скрытые файлы</h3>
+                <p class="feature-desc">Обнаруживает мусор от удалённых программ</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">💻</div>
+                <h3 class="feature-title">Dev-мусор</h3>
+                <p class="feature-desc">node_modules, build, __pycache__, .gradle кэши</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">📂</div>
+                <h3 class="feature-title">Пустые папки</h3>
+                <p class="feature-desc">Рекурсивно находит пустые директории</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">⚡</div>
+                <h3 class="feature-title">Быстрое сканирование</h3>
+                <p class="feature-desc">Экспресс-режим очистки за 30 секунд</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="how-it-works" id="how-it-works">
+        <h2 class="section-title reveal">Три шага до чистого ПК</h2>
+        <div class="steps-container">
+            <div class="steps-line"></div>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-icon">1</div>
+                    <h3 class="step-title">Запустите сканирование</h3>
+                    <p class="step-desc">Выберите тип: быстрое или полное</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">2</div>
+                    <h3 class="step-title">Просмотрите результаты</h3>
+                    <p class="step-desc">Cleaner покажет все найденные файлы</p>
+                </div>
+                <div class="step">
+                    <div class="step-icon">3</div>
+                    <h3 class="step-title">Очистите одним кликом</h3>
+                    <p class="step-desc">Подтвердите и освободите место</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Demo -->
+    <section class="demo" id="demo">
+        <h2 class="section-title reveal">Попробуйте прямо сейчас</h2>
+        <p class="subtitle" style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">Симуляция работы приложения — без скачивания</p>
+
+        <div class="demo-container">
+            <div class="demo-controls">
+                <button class="demo-btn" onclick="startDemo('quick')">Быстрое сканирование</button>
+                <button class="demo-btn" onclick="startDemo('full')">Полное сканирование</button>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="demo-progress"></div>
+            </div>
+            <div class="scan-info" id="scan-info">Ожидание запуска сканирования...</div>
+
+            <div class="results-list" id="results-list">
+                <!-- Results will be populated by JavaScript -->
+            </div>
+
+            <div class="total-result" id="total-result"></div>
+            <button class="clean-all-btn" id="clean-all-btn" style="display: none;" onclick="cleanAll()">🧹 Очистить всё</button>
+        </div>
+    </section>
+
+    <!-- Search Section -->
+    <section class="search-section">
+        <h2 class="section-title reveal">Найдите нужную функцию</h2>
+        <div class="search-container">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="search-input" placeholder="Введите запрос...">
+                <button class="voice-btn" id="voice-btn">🎤</button>
+                <div class="search-results" id="search-results"></div>
+            </div>
+
+            <div class="search-history" id="search-history"></div>
+
+            <div class="popular-tags">
+                <div class="tag" onclick="fillSearch('temp')">Temp файлы</div>
+                <div class="tag" onclick="fillSearch('браузеры')">Браузеры</div>
+                <div class="tag" onclick="fillSearch('дубликаты')">Дубликаты</div>
+                <div class="tag" onclick="fillSearch('скачать')">Скачать</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section class="reviews" id="reviews">
+        <h2 class="section-title reveal">Что говорят пользователи</h2>
+        <div class="reviews-carousel" id="reviews-carousel">
+            <div class="review-card" id="current-review">
+                <!-- Current review will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="review-form">
+            <h3>Добавить отзыв</h3>
+            <div class="form-group">
+                <input type="text" class="form-input" id="review-name" placeholder="Ваше имя">
+            </div>
+            <div class="form-group">
+                <div class="stars-container" id="stars-container">
+                    <span class="star" onclick="setStars(1)">☆</span>
+                    <span class="star" onclick="setStars(2)">☆</span>
+                    <span class="star" onclick="setStars(3)">☆</span>
+                    <span class="star" onclick="setStars(4)">☆</span>
+                    <span class="star" onclick="setStars(5)">☆</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <textarea class="form-input" id="review-text" placeholder="Ваш отзыв..." rows="3"></textarea>
+            </div>
+            <button class="submit-btn" onclick="submitReview()">Отправить отзыв</button>
+        </div>
+    </section>
+
+    <!-- Community Chat -->
+    <section class="chat" id="community-chat">
+        <h2 class="section-title reveal">💬 Чат сообщества</h2>
+        <p class="subtitle" style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">Задайте вопрос или помогите другим пользователям</p>
+
+        <div class="chat-container">
+            <div class="chat-header">
+                <strong>💬 Чат сообщества</strong>
+                <span class="online-status" id="online-status">🟢 Онлайн: 0</span>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages will be populated by JavaScript -->
+            </div>
+            <div class="chat-input">
+                <input type="text" class="chat-name-input" id="chat-name" placeholder="Ваше имя">
+                <input type="text" class="chat-message-input" id="chat-message" placeholder="Сообщение..." onkeypress="handleKeyPress(event)">
+                <button class="send-btn" onclick="sendMessage()">Отправить</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq">
+        <h2 class="section-title reveal">Часто задаваемые вопросы</h2>
+        <div class="faq-container">
+            <div class="faq-item">
+                <div class="faq-question">
+                    Cleaner бесплатный?
+                    <span class="faq-toggle">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Да, полностью бесплатный. Без подписок и скрытых платежей.</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    Безопасно ли удалять файлы?
+                    <span class="faq-toggle">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Cleaner удаляет только мусор — временные файлы, кэш и дубликаты. Системные файлы никогда не трогаются.</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    На каких Windows работает?
+                    <span class="faq-toggle">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Windows 10 и Windows 11 (x64).</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    Нужны ли права администратора?
+                    <span class="faq-toggle">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Для некоторых функций (очистка системных temp-папок) нужны права администратора. Приложение попросит их при необходимости.</p>
+                </div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-question">
+                    Можно ли восстановить удалённые файлы?
+                    <span class="faq-toggle">▼</span>
+                </div>
+                <div class="faq-answer">
+                    <p>Файлы перемещаются в Корзину по умолчанию, так что можно восстановить.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download CTA -->
+    <section class="download-cta" id="download">
+        <div class="cta-content">
+            <h2 class="cta-title">Начните прямо сейчас</h2>
+            <p class="cta-subtitle">Бесплатно. Без регистрации. Только для Windows.</p>
+            <button class="download-btn">⬇ Скачать Cleaner.exe</button>
+            <p class="file-info">Cleaner.exe • Windows 10/11 • 64-bit • ~50MB</p>
+            <div class="trust-badges">
+                <span class="trust-badge">🛡️ Без рекламы</span>
+                <span class="trust-badge">🔒 Без сбора данных</span>
+                <span class="trust-badge">✓ Открытый код</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-info">
+                <div class="footer-logo">Cleaner</div>
+                <p class="footer-desc">Мощный очиститель системы для Windows</p>
+            </div>
+            <div class="footer-links">
+                <h4>Навигация</h4>
+                <a href="#features">Возможности</a>
+                <a href="#download">Скачать</a>
+                <a href="#faq">FAQ</a>
+                <a href="#reviews">Отзывы</a>
+                <a href="#community-chat">Чат</a>
+            </div>
+        </div>
+        <div class="copyright">
+            © 2025 Cleaner. Все права защищены. | Firebase интеграция
+        </div>
+    </footer>
+
+    <script>
+        // ⚙️ ЗАМЕНИТЕ на ваш Firebase проект: https://console.firebase.google.com
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Theme toggle functionality
+        function setupThemeToggle() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            const body = document.body;
+
+            // Check for saved theme preference
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                body.classList.add('light-theme');
+                themeIcon.textContent = '☀️';
+            }
+
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('light-theme');
+
+                if (body.classList.contains('light-theme')) {
+                    themeIcon.textContent = '☀️';
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    themeIcon.textContent = '🌙';
+                    localStorage.setItem('theme', 'dark');
+                }
+            });
+        }
+
+        // Create particles
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 100;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+
+                // Random position
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+
+                // Random size and animation
+                const size = Math.random() * 3 + 1;
+                const duration = Math.random() * 10 + 5;
+                const delay = Math.random() * 5;
+
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.animationDuration = `${duration}s`;
+                particle.style.animationDelay = `${delay}s`;
+
+                container.appendChild(particle);
+            }
+        }
+
+        // Navigation scroll effect
+        function setupNavbar() {
+            const navbar = document.getElementById('navbar');
+
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 50) {
+                    navbar.classList.add('scrolled');
+                } else {
+                    navbar.classList.remove('scrolled');
+                }
+            });
+        }
+
+        // Scroll reveal animations
+        function setupScrollReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry, i) => {
+                    if (entry.isIntersecting) {
+                        setTimeout(() => {
+                            entry.target.classList.add('revealed');
+                        }, i * 80);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.reveal').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        // Counter animation
+        function animateCounter(el, target, suffix = '') {
+            let current = 0;
+            const duration = 2000;
+            const steps = 60;
+            const increment = target / steps;
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                el.textContent = Math.floor(current).toLocaleString() + suffix;
+            }, duration / steps);
+        }
+
+        function setupCounters() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const target = parseInt(entry.target.getAttribute('data-target')) ||
+                                     parseInt(entry.target.textContent.replace(/[^\d]/g, ''));
+                        const suffix = entry.target.getAttribute('data-suffix') || '';
+                        animateCounter(entry.target, target, suffix);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('[id*="-counter"]').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        // Steps animation
+        function setupSteps() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const line = entry.target.querySelector('.steps-line::after');
+                        if (line) {
+                            line.style.width = '100%';
+                        }
+
+                        const steps = entry.target.querySelectorAll('.step');
+                        steps.forEach((step, i) => {
+                            setTimeout(() => {
+                                step.classList.add('visible');
+                            }, i * 200);
+                        });
+
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelector('.steps-container') && observer.observe(document.querySelector('.steps-container'));
+        }
+
+        // 3D mouse tilt effect
+        function setup3DTilt() {
+            const appMockup = document.getElementById('app-mockup');
+
+            if (appMockup) {
+                appMockup.addEventListener('mousemove', (e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) / rect.width - 0.5;
+                    const y = (e.clientY - rect.top) / rect.height - 0.5;
+
+                    e.currentTarget.style.transform =
+                        `perspective(1200px) rotateY(${x * 20}deg) rotateX(${-y * 20}deg) scale(1.03)`;
+                });
+
+                appMockup.addEventListener('mouseleave', (e) => {
+                    e.currentTarget.style.transform =
+                        'perspective(1200px) rotateY(0) rotateX(0) scale(1)';
+                });
+            }
+        }
+
+        // Parallax effect on scroll
+        function setupParallax() {
+            window.addEventListener('scroll', () => {
+                const y = window.scrollY;
+                document.querySelectorAll('.orb').forEach((orb, i) => {
+                    orb.style.transform = `translateY(${y * (0.1 + i * 0.05)}px)`;
+                });
+            });
+        }
+
+        // FAQ accordion
+        function setupFAQ() {
+            const faqItems = document.querySelectorAll('.faq-item');
+
+            faqItems.forEach(item => {
+                const question = item.querySelector('.faq-question');
+
+                question.addEventListener('click', () => {
+                    item.classList.toggle('open');
+                });
+            });
+        }
+
+        // Search functionality
+        const searchData = [
+            { keywords: ['temp','временные','tmp','кэш системы'], title: 'Temp файлы', section: 'Возможности', icon: '🗑', targetId: 'features', cardIndex: 0 },
+            { keywords: ['браузер','browser','chrome','firefox','edge','кэш'], title: 'Браузеры', section: 'Возможности', icon: '🌐', targetId: 'features', cardIndex: 1 },
+            { keywords: ['дубликат','duplicate','копии','одинаковые'], title: 'Дубликаты', section: 'Возможности', icon: '🔍', targetId: 'features', cardIndex: 2 },
+            { keywords: ['большие','large','тяжелые','100мб','размер'], title: 'Большие файлы', section: 'Возможности', icon: '📦', targetId: 'features', cardIndex: 3 },
+            { keywords: ['скрытые','hidden','невидимые'], title: 'Скрытые файлы', section: 'Возможности', icon: '👁', targetId: 'features', cardIndex: 4 },
+            { keywords: ['dev','node_modules','python','build','разработка'], title: 'Dev-мусор', section: 'Возможности', icon: '💻', targetId: 'features', cardIndex: 5 },
+            { keywords: ['пустые','empty','папки'], title: 'Пустые папки', section: 'Возможности', icon: '📂', targetId: 'features', cardIndex: 6 },
+            { keywords: ['быстрое','quick','30 секунд','экспресс'], title: 'Быстрое сканирование', section: 'Возможности', icon: '⚡', targetId: 'features', cardIndex: 7 },
+            { keywords: ['скачать','download','установить','exe'], title: 'Скачать Cleaner', section: 'Загрузка', icon: '⬇', targetId: 'download', cardIndex: -1 },
+            { keywords: ['демо','demo','попробовать','онлайн'], title: 'Интерактивное демо', section: 'Демо', icon: '▶', targetId: 'demo', cardIndex: -1 },
+            { keywords: ['чат','chat','сообщество','помощь'], title: 'Чат сообщества', section: 'Чат', icon: '💬', targetId: 'community-chat', cardIndex: -1 },
+            { keywords: ['отзыв','review','рейтинг','оценка'], title: 'Отзывы пользователей', section: 'Отзывы', icon: '⭐', targetId: 'reviews', cardIndex: -1 },
+            { keywords: ['faq','вопросы','помощь','как','почему'], title: 'FAQ', section: 'Вопросы', icon: '❓', targetId: 'faq', cardIndex: -1 },
+        ];
+
+        function fuzzyMatch(str, pattern) {
+            pattern = pattern.toLowerCase();
+            str = str.toLowerCase();
+            if (str.includes(pattern)) return true;
+
+            // Simple Levenshtein distance for short words
+            if (pattern.length <= 3) return str.includes(pattern);
+
+            return levenshtein(str, pattern) <= 2;
+        }
+
+        function levenshtein(a, b) {
+            const m = [], al = a.length, bl = b.length;
+            for (let i = 0; i <= al; i++) m[i] = [i];
+            for (let j = 0; j <= bl; j++) m[0][j] = j;
+            for (let i = 1; i <= al; i++)
+                for (let j = 1; j <= bl; j++)
+                    m[i][j] = a[i-1] === b[j-1] ? m[i-1][j-1] :
+                              1 + Math.min(m[i-1][j-1], m[i][j-1], m[i-1][j]);
+            return m[al][bl];
+        }
+
+        function doSearch(query) {
+            if (!query || query.length < 2) return [];
+            const q = query.toLowerCase();
+            return searchData.filter(item =>
+                item.keywords.some(kw => fuzzyMatch(kw, q))
+            );
+        }
+
+        function setupSearch() {
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+            const searchHistory = document.getElementById('search-history');
+
+            // Load search history from localStorage
+            function loadSearchHistory() {
+                const history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                if (history.length > 0) {
+                    searchHistory.innerHTML = '<strong>Недавние:</strong> ';
+                    history.slice(-5).reverse().forEach((term, i) => {
+                        if (i > 0) searchHistory.innerHTML += ' | ';
+                        const span = document.createElement('span');
+                        span.textContent = term;
+                        span.style.cursor = 'pointer';
+                        span.onclick = () => {
+                            searchInput.value = term;
+                            doSearch(term);
+                        };
+                        searchHistory.appendChild(span);
+                    });
+                }
+            }
+
+            loadSearchHistory();
+
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+                const results = doSearch(query);
+
+                if (results.length === 0 || query.length < 2) {
+                    searchResults.classList.remove('show');
+                    return;
+                }
+
+                searchResults.innerHTML = '';
+                results.slice(0, 5).forEach(result => {
+                    const resultElement = document.createElement('div');
+                    resultElement.className = 'search-result';
+                    resultElement.innerHTML = `
+                        <div class="result-title">${result.icon} ${result.title}</div>
+                        <div class="result-section">${result.section}</div>
+                    `;
+
+                    resultElement.addEventListener('click', () => {
+                        // Close dropdown
+                        searchResults.classList.remove('show');
+
+                        // Add to search history
+                        let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                        history = history.filter(h => h !== query);
+                        history.unshift(query);
+                        if (history.length > 5) history = history.slice(0, 5);
+                        localStorage.setItem('searchHistory', JSON.stringify(history));
+                        loadSearchHistory();
+
+                        // Scroll to target
+                        const targetElement = document.getElementById(result.targetId);
+                        if (targetElement) {
+                            targetElement.scrollIntoView({ behavior: 'smooth' });
+
+                            // Highlight feature card if specified
+                            if (result.cardIndex >= 0) {
+                                const featureCards = document.querySelectorAll('.feature-card');
+                                if (featureCards[result.cardIndex]) {
+                                    const card = featureCards[result.cardIndex];
+                                    card.classList.add('highlight');
+
+                                    // Remove highlight after 2000ms
+                                    setTimeout(() => {
+                                        card.classList.remove('highlight');
+                                    }, 2000);
+                                }
+                            }
+                        }
+                    });
+
+                    searchResults.appendChild(resultElement);
+                });
+
+                searchResults.classList.add('show');
+            });
+
+            // Close search results when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                    searchResults.classList.remove('show');
+                }
+            });
+        }
+
+        function fillSearch(term) {
+            document.getElementById('search-input').value = term;
+            doSearch(term);
+        }
+
+        // Voice search
+        function setupVoiceSearch() {
+            const voiceBtn = document.getElementById('voice-btn');
+            const searchInput = document.getElementById('search-input');
+
+            voiceBtn.addEventListener('click', () => {
+                if (!('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)) {
+                    alert('Голосовой поиск не поддерживается в вашем браузере');
+                    return;
+                }
+
+                const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.lang = 'ru-RU';
+                recognition.start();
+                voiceBtn.classList.add('listening');
+
+                recognition.onresult = e => {
+                    searchInput.value = e.results[0][0].transcript;
+                    doSearch(searchInput.value);
+                    voiceBtn.classList.remove('listening');
+                };
+
+                recognition.onerror = () => {
+                    voiceBtn.classList.remove('listening');
+                };
+            });
+        }
+
+        // Demo functionality
+        function startDemo(mode) {
+            const progressBar = document.getElementById('demo-progress');
+            const scanInfo = document.getElementById('scan-info');
+            const resultsList = document.getElementById('results-list');
+            const totalResult = document.getElementById('total-result');
+            const cleanAllBtn = document.getElementById('clean-all-btn');
+
+            // Reset
+            progressBar.style.width = '0%';
+            resultsList.innerHTML = '';
+            totalResult.textContent = '';
+            cleanAllBtn.style.display = 'none';
+
+            // Simulate scanning
+            scanInfo.textContent = 'Запуск сканирования...';
+
+            const items = [
+                { name: 'Temp файлы', icon: '📁', size: 847, unit: 'МБ' },
+                { name: 'Браузеры', icon: '🌐', size: 234, unit: 'МБ' },
+                { name: 'Логи', icon: '📄', size: 89, unit: 'МБ' },
+                { name: 'Дубликаты', icon: '🔁', size: 156, unit: 'МБ' },
+                { name: 'Пустые папки', icon: '📂', size: 12, unit: 'МБ' },
+            ];
+
+            if (mode === 'full') {
+                items.push(
+                    { name: 'Скрытые файлы', icon: '👁', size: 445, unit: 'МБ' },
+                    { name: 'Dev-мусор', icon: '💻', size: 2100, unit: 'МБ' },
+                    { name: 'Большие файлы', icon: '📦', size: 1523, unit: 'МБ' }
+                );
+            }
+
+            // Animate progress bar
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += 2;
+                progressBar.style.width = progress + '%';
+
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                    scanInfo.textContent = 'Сканирование завершено!';
+
+                    // Show results one by one
+                    let index = 0;
+                    const showNextItem = () => {
+                        if (index < items.length) {
+                            const item = items[index];
+                            const itemElement = document.createElement('div');
+                            itemElement.className = 'result-item';
+                            itemElement.innerHTML = `
+                                <div>${item.icon} ${item.name}</div>
+                                <div>${item.size} ${item.unit}</div>
+                                <div class="result-actions">
+                                    <button class="remove-btn" onclick="removeItem(this)">удалить</button>
+                                </div>
+                            `;
+
+                            resultsList.appendChild(itemElement);
+
+                            setTimeout(showNextItem, 300);
+                            index++;
+                        } else {
+                            // Calculate total
+                            const totalSize = items.reduce((sum, item) => sum + item.size, 0);
+                            const totalGB = (totalSize / 1024).toFixed(2);
+                            totalResult.textContent = `Итого: ${totalSize} МБ (${totalGB} ГБ) к освобождению`;
+                            cleanAllBtn.style.display = 'block';
+                        }
+                    };
+
+                    showNextItem();
+                }
+            }, 30);
+        }
+
+        function removeItem(button) {
+            const item = button.closest('.result-item');
+            item.style.opacity = '0';
+            item.style.transform = 'translateX(-100%)';
+            setTimeout(() => {
+                item.remove();
+                updateTotal();
+            }, 300);
+        }
+
+        function updateTotal() {
+            const items = document.querySelectorAll('.result-item:not(.removed)');
+            let totalSize = 0;
+
+            items.forEach(item => {
+                const sizeText = item.children[1].textContent;
+                const size = parseInt(sizeText.split(' ')[0]);
+                totalSize += size;
+            });
+
+            const totalGB = (totalSize / 1024).toFixed(2);
+            document.getElementById('total-result').textContent = `Итого: ${totalSize} МБ (${totalGB} ГБ) к освобождению`;
+        }
+
+        function cleanAll() {
+            const items = document.querySelectorAll('.result-item');
+            items.forEach((item, index) => {
+                setTimeout(() => {
+                    item.style.opacity = '0';
+                    item.style.transform = 'translateY(-20px)';
+                    setTimeout(() => {
+                        item.remove();
+                    }, 300);
+                }, index * 100);
+            });
+
+            setTimeout(() => {
+                document.getElementById('total-result').innerHTML = '<span style="color: var(--success);">✅ Очищено! Освобождено X ГБ</span>';
+
+                // Show confetti
+                showConfetti();
+            }, items.length * 100 + 500);
+        }
+
+        function showConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = ['#7c3aed', '#8b5cf6', '#ec4899', '#3b82f6'][Math.floor(Math.random() * 4)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, 3000);
+            }
+        }
+
+        // Reviews functionality
+        let reviews = [];
+        let currentReviewIndex = 0;
+
+        function setupReviews() {
+            // Load reviews from Firebase
+            db.ref('reviews').orderByChild('timestamp').limitToLast(20).on('value', snap => {
+                reviews = [];
+                snap.forEach(child => {
+                    reviews.unshift(child.val());
+                });
+
+                if (reviews.length > 0) {
+                    showCurrentReview();
+                    updateRating();
+                }
+            });
+        }
+
+        function showCurrentReview() {
+            const currentReview = document.getElementById('current-review');
+            if (reviews.length === 0) return;
+
+            const review = reviews[currentReviewIndex % reviews.length];
+            const color = getColorFromName(review.name);
+
+            currentReview.innerHTML = `
+                <div class="review-avatar" style="background-color: ${color};">
+                    ${review.name.charAt(0).toUpperCase()}
+                </div>
+                <div class="review-stars">${'★'.repeat(review.stars)}${'☆'.repeat(5 - review.stars)}</div>
+                <div class="review-text">"${review.text}"</div>
+                <div class="review-time">${formatTimeAgo(review.timestamp)}</div>
+            `;
+
+            currentReviewIndex++;
+        }
+
+        function getColorFromName(name) {
+            const colors = ['#7c3aed', '#8b5cf6', '#ec4899', '#3b82f6', '#10b981', '#f59e0b'];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        function formatTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const days = Math.floor(hours / 24);
+
+            if (days > 0) return `${days} дн. назад`;
+            if (hours > 0) return `${hours} ч. назад`;
+            return 'только что';
+        }
+
+        function updateRating() {
+            if (!reviews.length) return;
+            const avg = reviews.reduce((s, r) => s + r.stars, 0) / reviews.length;
+            document.getElementById('rating-counter').textContent = avg.toFixed(1);
+
+            // Update Firebase stats
+            db.ref('stats/rating').set(Math.round(avg * 10) / 10);
+        }
+
+        function setStars(stars) {
+            const starsContainer = document.getElementById('stars-container');
+            const starElements = starsContainer.querySelectorAll('.star');
+
+            starElements.forEach((star, index) => {
+                if (index < stars) {
+                    star.textContent = '★';
+                    star.classList.add('active');
+                } else {
+                    star.textContent = '☆';
+                    star.classList.remove('active');
+                }
+            });
+
+            document.getElementById('selected-stars').value = stars;
+        }
+
+        function submitReview() {
+            const name = document.getElementById('review-name').value.trim();
+            const text = document.getElementById('review-text').value.trim();
+            const stars = document.querySelectorAll('.star.active').length;
+
+            if (!name || name.length < 2 || name.length > 30) {
+                alert('Имя должно быть от 2 до 30 символов');
+                return;
+            }
+
+            if (!text || text.length < 10 || text.length > 500) {
+                alert('Отзыв должен быть от 10 до 500 символов');
+                return;
+            }
+
+            if (stars < 1) {
+                alert('Пожалуйста, поставьте оценку');
+                return;
+            }
+
+            // Sanitize inputs
+            const sanitizedName = sanitize(name);
+            const sanitizedText = sanitize(text);
+
+            // Save to Firebase
+            db.ref('reviews').push({
+                name: sanitizedName,
+                stars: stars,
+                text: sanitizedText,
+                timestamp: Date.now(),
+                avatar_color: getColorFromName(sanitizedName)
+            });
+
+            // Clear form
+            document.getElementById('review-name').value = '';
+            document.getElementById('review-text').value = '';
+            setStars(0);
+
+            alert('✅ Спасибо за отзыв!');
+        }
+
+        // Chat functionality
+        function setupChat() {
+            // Load chat name from localStorage
+            const savedName = localStorage.getItem('chat_name');
+            if (savedName) {
+                document.getElementById('chat-name').value = savedName;
+            }
+
+            // Load messages from Firebase
+            db.ref('chat').orderByChild('timestamp').limitToLast(50).on('child_added', snap => {
+                appendMessage(snap.val());
+                scrollToBottom();
+            });
+
+            // Track online users
+            const sessionId = Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            const presenceRef = db.ref('presence/' + sessionId);
+            presenceRef.set(true);
+            presenceRef.onDisconnect().remove();
+
+            db.ref('presence').on('value', snap => {
+                const count = snap.numChildren();
+                document.getElementById('online-status').textContent = `🟢 Онлайн: ${count}`;
+            });
+        }
+
+        function appendMessage(msg) {
+            const messagesContainer = document.getElementById('chat-messages');
+            const color = getColorFromName(msg.name);
+
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${msg.own ? 'own' : ''}`;
+            messageElement.innerHTML = `
+                <div class="message-header">
+                    <span style="color: ${color};">${msg.name.substring(0, 2).toUpperCase()}</span>
+                    <span>${formatTimeAgo(msg.timestamp)}</span>
+                </div>
+                <div class="message-content">${msg.text}</div>
+            `;
+
+            messagesContainer.appendChild(messageElement);
+        }
+
+        function scrollToBottom() {
+            const messagesContainer = document.getElementById('chat-messages');
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function sendMessage() {
+            const nameInput = document.getElementById('chat-name');
+            const msgInput = document.getElementById('chat-message');
+
+            let name = nameInput.value.trim();
+            const text = msgInput.value.trim();
+
+            if (!text || text.length < 2 || text.length > 300) {
+                alert('Сообщение должно быть от 2 до 300 символов');
+                return;
+            }
+
+            if (!name) name = 'Аноним';
+
+            // Sanitize inputs
+            const sanitizedName = sanitize(name.substring(0, 20));
+            const sanitizedText = sanitize(text);
+
+            // Save name to localStorage
+            localStorage.setItem('chat_name', sanitizedName);
+
+            // Send to Firebase
+            db.ref('chat').push({
+                name: sanitizedName,
+                text: sanitizedText,
+                timestamp: Date.now()
+            });
+
+            msgInput.value = '';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                if (event.shiftKey) {
+                    // Allow new line with Shift+Enter
+                    return;
+                } else {
+                    // Send message with Enter
+                    event.preventDefault();
+                    sendMessage();
+                }
+            }
+        }
+
+        // Utility functions
+        function sanitize(str) {
+            return str
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/&/g, '&')
+                .replace(/"/g, '"')
+                .replace(/(https?:\/\/[^\s]+)/g, '[ссылка удалена]')
+                .trim()
+                .substring(0, 500);
+        }
+
+        const badWords = ['спам', 'порно', 'вирус', 'малварь']; // extend as needed
+        function filterProfanity(str) {
+            badWords.forEach(w => {
+                str = str.replace(new RegExp(w, 'gi'), '*'.repeat(w.length));
+            });
+            return str;
+        }
+
+        // Firebase global stats
+        function setupGlobalStats() {
+            // Load stats from Firebase
+            db.ref('stats').on('value', snap => {
+                const data = snap.val() || {};
+                document.getElementById('users-counter').textContent = (data.users || 50000).toLocaleString() + '+';
+                document.getElementById('cleaned-counter').textContent = (data.cleaned_tb || 2300).toLocaleString() + ' ГБ';
+                document.getElementById('rating-counter').textContent = (data.rating || 4.9).toFixed(1);
+                document.getElementById('scans-counter').textContent = (data.scans || 180000).toLocaleString() + '+';
+            });
+
+            // Increment scan counter on page visit
+            db.ref('stats/scans').transaction(v => (v || 0) + 1);
+        }
+
+        // Smooth scrolling for navigation links
+        function setupSmoothScroll() {
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    const targetElement = document.querySelector(targetId);
+
+                    if (targetElement) {
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+        }
+
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            createParticles();
+            setupThemeToggle();
+            setupNavbar();
+            setupScrollReveal();
+            setupCounters();
+            setupSteps();
+            setup3DTilt();
+            setupParallax();
+            setupFAQ();
+            setupSearch();
+            setupVoiceSearch();
+            setupReviews();
+            setupChat();
+            setupGlobalStats();
+            setupSmoothScroll();
+
+            // Auto-rotate reviews
+            setInterval(() => {
+                if (reviews.length > 0) {
+                    showCurrentReview();
+                }
+            }, 4000);
+        });
+    </script>
+</body>
+</html>
